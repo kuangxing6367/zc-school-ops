@@ -1,0 +1,6 @@
+Windows Registry Editor Version 5.00
+
+; Disable microphone: force video-only streaming
+[HKEY_LOCAL_MACHINE\SOFTWARE\SchoolAgent]
+"DisableAudio"="1"
+"AudioDevice"=-

@@ -1,0 +1,29 @@
+[package]
+name = "school_agent_client"
+version = "1.0.0"
+edition = "2021"
+authors = ["kuangxing6367"]
+description = "学校希沃一体机运维管理系统 - Windows 客户端"
+license = "MIT"
+repository = "https://github.com/kuangxing6367/school_agent_client"
+
+[dependencies]
+log = "0.4"
+env_logger = "0.10"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+winapi = { version = "0.3", features = [
+    "winerror", "fileapi", "handleapi", "iphlpapi", "libloaderapi",
+    "processthreadsapi", "processenv", "synchapi", "winnt", "winreg",
+    "winuser", "winsvc", "errhandlingapi", "minwindef", "iptypes", "tlhelp32"
+] }
+tungstenite = { version = "0.20", features = ["native-tls"] }
+native-tls = "0.2"
+nokhwa = { version = "0.10.11", features = ["input-msmf", "rgb"] }
+image = "0.24"
+
+[profile.release]
+lto = true
+strip = true
+opt-level = "z"
+codegen-units = 1

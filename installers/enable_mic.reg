@@ -1,0 +1,6 @@
+Windows Registry Editor Version 5.00
+
+; Enable microphone: auto-select (exclude camera built-in mic)
+[HKEY_LOCAL_MACHINE\SOFTWARE\SchoolAgent]
+"DisableAudio"=-
+"AudioDevice"=-

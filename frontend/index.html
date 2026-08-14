@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学校希沃一体机运维管理系统</title>
+<style>
+  :root { --bg:#0f1420; --panel:#161d2e; --panel2:#1c2540; --line:#26314f;
+          --txt:#dbe4ff; --dim:#7e8db3; --acc:#4d8dff; --ok:#35c47c; --warn:#f2b950; --err:#e5534b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt); font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line);
+           background:linear-gradient(90deg,#101a33,#0f1420); flex-wrap:wrap; }
+  header h1 { font-size:18px; font-weight:600; letter-spacing:2px; }
+  header .sub { color:var(--dim); font-size:12px; }
+  header .right { margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn { background:var(--panel2); color:var(--txt); border:1px solid var(--line); padding:6px 14px;
+         border-radius:8px; cursor:pointer; font-size:13px; transition:border .15s; }
+  .btn:hover { border-color:var(--acc); color:#fff; }
+  .btn.danger { color:var(--err); } .btn.danger:hover { border-color:var(--err); }
+  .btn.ok { color:var(--ok); } .btn.ok:hover { border-color:var(--ok); }
+  .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .btn.warn { color:var(--warn); } .btn.warn:hover { border-color:var(--warn); }
+  .btn.sm { padding:4px 12px; font-size:12px; }
+  .layout { display:flex; min-height:calc(100vh - 53px); }
+  .side { width:170px; background:var(--panel); border-right:1px solid var(--line); padding:14px 0; flex-shrink:0; }
+  .side .user { padding:10px 18px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+  .side .user b { font-size:13px; display:block; }
+  .side .user span { font-size:11px; color:var(--dim); }
+  .nav { padding:9px 18px; font-size:13px; color:var(--dim); cursor:pointer; border-left:3px solid transparent;
+         transition:all .15s; }
+  .nav:hover { background:var(--panel2); color:var(--txt); }
+  .nav.on { border-left-color:var(--acc); color:var(--acc); background:var(--panel2); font-weight:500; }
+  main { flex:1; padding:20px 24px; overflow-y:auto; }
+  .page { display:none; } .page.on { display:block; }
+  .pt { font-size:19px; font-weight:600; margin-bottom:4px; }
+  .ps { font-size:13px; color:var(--dim); margin-bottom:16px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; overflow:hidden; }
+  .panel h2 { font-size:14px; padding:12px 16px; background:var(--panel2); border-bottom:1px solid var(--line);
+              display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .panel h2 .tools { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .panel .body { padding:14px 16px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:500; font-size:12px; background:#131a2b; }
+  tr:hover td { background:#1a2337; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .dot.mon { background:var(--acc); box-shadow:0 0 6px var(--acc); }
+  .dot.off { background:#3a4565; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:500; }
+  .b-ok { background:rgba(53,196,124,.12); color:var(--ok); }
+  .b-mon { background:rgba(77,141,255,.12); color:var(--acc); }
+  .b-er { background:rgba(229,83,75,.12); color:var(--err); }
+  .b-dim { background:rgba(126,141,179,.12); color:var(--dim); }
+  input,select { background:#0e1526; border:1px solid var(--line); color:var(--txt); padding:7px 10px;
+                 border-radius:8px; font-size:13px; outline:none; }
+  input:focus,select:focus { border-color:var(--acc); }
+  .fg { margin-bottom:12px; } .fg label { display:block; font-size:12px; font-weight:500; margin-bottom:5px; color:var(--dim); }
+  .fg input,.fg select { width:100%; }
+  .msg { position:fixed; top:16px; left:50%; transform:translateX(-50%); padding:10px 20px; border-radius:10px;
+         z-index:999; opacity:0; transition:opacity .3s; font-size:13px; }
+  .msg.show { opacity:1; }
+  .msg.ok { background:#123a2b; color:var(--ok); border:1px solid var(--ok); }
+  .msg.err { background:#3a1620; color:var(--err); border:1px solid var(--err); }
+  #loginWrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:var(--bg); z-index:100; }
+  .loginBox { width:320px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:30px; }
+  .loginBox h1 { font-size:20px; margin-bottom:6px; letter-spacing:2px; text-align:center; }
+  .loginBox p { color:var(--dim); text-align:center; font-size:12px; margin-bottom:20px; }
+  .loginBox input { width:100%; margin-bottom:12px; }
+  .loginBox button { width:100%; padding:9px; font-size:14px; }
+  .hidden { display:none !important; }
+  .modalBg { display:none; position:fixed; inset:0; background:rgba(4,7,13,.72); z-index:200;
+             align-items:center; justify-content:center; }
+  .modalBg.show { display:flex; }
+  .modal { background:var(--panel); border:1px solid var(--line); border-radius:14px; width:92%; max-width:420px;
+           max-height:86vh; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .modal h3 { font-size:15px; padding:14px 18px; background:var(--panel2); border-bottom:1px solid var(--line); }
+  .modal .mc { padding:16px 18px; overflow-y:auto; max-height:60vh; }
+  .modal .mf { padding:12px 18px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:8px; }
+  .cap { display:inline-flex; gap:8px; align-items:center; margin-bottom:12px; }
+  .cap img { cursor:pointer; border-radius:6px; height:46px; border:1px solid var(--line); }
+  .dg { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin-bottom:16px; }
+  .dc { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer;
+        transition:all .2s; }
+  .dc:hover { border-color:var(--acc); transform:translateY(-1px); }
+  .dc .n { font-size:13px; font-weight:600; }
+  .dc .i { font-size:11px; color:var(--dim); }
+  .mf { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:4px; min-height:260px;
+        display:flex; align-items:center; justify-content:center; overflow:auto; }
+  .mf img { display:block; transform-origin:0 0; }
+  .mp { color:var(--dim); font-size:13px; padding:40px; }
+  .cr { display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); }
+  .cr:last-child { border-bottom:none; }
+  .cl { font-size:12px; font-weight:600; color:var(--dim); min-width:46px; }
+  .cbox { max-width:150px; }
+  input[type=range] { -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:15px; height:15px; background:var(--acc); border-radius:50%; }
+  .batchBar { padding:10px 16px; background:var(--panel2); border-bottom:1px solid var(--line);
+              display:none; align-items:center; gap:8px; flex-wrap:wrap; }
+  .batchBar.show { display:flex; }
+</style>
+</head>
+<body>
+
+<div id="msg" class="msg"></div>
+
+<!-- 登录 -->
+<div id="loginWrap">
+  <div class="loginBox">
+    <h1>希沃一体机运维</h1>
+    <p>学校运维管理系统</p>
+    <input id="lUser" placeholder="用户名" autocomplete="off">
+    <input id="lPass" type="password" placeholder="密码">
+    <div id="lerr" style="color:var(--err);font-size:12px;display:none;margin-bottom:10px"></div>
+    <button class="btn primary" onclick="doLogin()">登 录</button>
+  </div>
+</div>
+
+<!-- 验证码 -->
+<div class="modalBg" id="cbg"><div class="modal"><h3>人机验证</h3><div class="mc">
+  <p style="font-size:13px;color:var(--dim);margin-bottom:12px">请输入验证码（不区分大小写）</p>
+  <div id="cerr" style="color:var(--err);font-size:12px;display:none;margin-bottom:12px"></div>
+  <div class="cap"><img id="cimg" src="" style="cursor:pointer;border-radius:6px" onclick="loadCaptcha()" title="点击刷新"></div>
+  <div class="fg"><input id="cc" placeholder="输入验证码" maxlength="8" style="font-family:monospace;letter-spacing:2px"
+       onkeydown="if(event.key==='Enter')doCaptcha()"></div>
+</div><div class="mf"><button class="btn primary" onclick="doCaptcha()">验 证</button></div></div></div>
+
+<!-- 主界面 -->
+<div id="app" class="hidden">
+  <header>
+    <h1>希沃一体机运维</h1>
+    <span class="sub" id="who"></span>
+    <div class="right">
+      <button class="btn sm" onclick="showModal('pwdM')">修改密码</button>
+      <button class="btn sm danger" onclick="logout()">退出</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="side">
+      <div class="user"><b id="uName">用户</b><span id="uRole">--</span></div>
+      <div class="nav on" onclick="go('dev')">我的设备</div>
+      <div class="nav" onclick="go('mon')">实时监控</div>
+    </div>
+
+    <main>
+      <!-- 我的设备 -->
+      <div class="page on" id="p-dev">
+        <div class="pt">我的设备</div><div class="ps">已分配给你的教室设备</div>
+        <input id="devS" placeholder="搜索设备ID / 年级 / 教室..." oninput="filterDev()" style="width:100%;max-width:320px;margin-bottom:12px">
+        <div class="batchBar" id="batchBar">
+          <span style="font-size:12px;color:var(--acc)">已选 <b id="bc">0</b> 台</span>
+          <button class="btn sm ok" onclick="batchCmd('start_monitor')">批量监控</button>
+          <button class="btn sm" onclick="batchCmd('stop_monitor')">停止监控</button>
+          <button class="btn sm" onclick="batchCmd('restart')">批量重启</button>
+          <button class="btn sm danger" onclick="batchCmd('shutdown')">批量关机</button>
+          <button class="btn sm" onclick="batchCmd('lock_screen')">批量锁屏</button>
+          <button class="btn sm" onclick="batchNotify()">批量通知</button>
+          <button class="btn sm ok" onclick="batchBcast()">批量语音</button>
+        </div>
+        <div class="panel"><div style="overflow-x:auto"><table>
+          <thead><tr><th><input type="checkbox" id="ca" onchange="toggleAll()"></th><th>设备ID</th><th>年级</th><th>教室</th><th>状态</th><th>在线</th><th>操作</th></tr></thead>
+          <tbody id="dTb"></tbody>
+        </table></div>
+        <div style="padding:12px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)">
+          <button class="btn ok sm" onclick="showAddDev()">+ 添加设备</button>
+        </div></div>
+        <div class="panel" id="cp" style="display:none">
+          <h2 id="ct">设备控制
+            <span class="tools"><button class="btn sm" onclick="$('cp').style.display='none'">关闭</button></span>
+          </h2>
+          <div class="body">
+            <div class="cr"><span class="cl">监控</span>
+              <button class="btn sm ok" onclick="startWithParams()">开始监控</button>
+              <button class="btn sm" onclick="cmd('stop_monitor')">停止监控</button>
+              <button class="btn sm" onclick="cmd('screenshot')">截屏</button>
+              <select class="cbox" id="camSel" onchange="restartMon()"><option value="0">摄像头0</option><option value="1">摄像头1</option><option value="2">摄像头2</option></select>
+              <select class="cbox" id="resSel" onchange="restartMon()"><option value="0x0">自动</option><option value="640x480">640x480</option><option value="1280x720">720p</option><option value="1920x1080">1080p</option></select>
+              <select class="cbox" id="fpsSel" onchange="restartMon()"><option value="15">15</option><option value="25" selected>25</option><option value="30">30</option></select>
+              <select class="cbox" id="qulSel" onchange="restartMon()"><option value="95" selected>95</option><option value="80">80</option><option value="60">60</option></select>
+              <button class="btn sm ok" onclick="saveMonCfg()" title="保存为全局默认监控配置并推送到所有设备">保存监控配置</button>
+            </div>
+            <div class="cr"><span class="cl">音量</span>
+              <input type="range" id="vol" min="0" max="100" value="50" oninput="$('vv').textContent=this.value+'%'" style="width:110px">
+              <span id="vv" style="font-size:12px;width:34px">50%</span>
+              <button class="btn sm" onclick="cmd('set_volume',{level:parseInt($('vol').value)})">设置</button>
+              <button class="btn sm" onclick="cmd('mute')">静音</button>
+              <button class="btn sm" onclick="cmd('unmute')">取消静音</button>
+            </div>
+            <div class="cr"><span class="cl">通知</span>
+              <input type="text" id="mi" placeholder="输入文字消息..." onkeydown="if(event.key==='Enter')sendMsg()" style="flex:1;min-width:160px">
+              <button class="btn sm primary" onclick="sendMsg()">发送</button>
+            </div>
+            <div class="cr"><span class="cl">系统</span>
+              <button class="btn sm" onclick="cmd('lock_screen')">锁屏</button>
+              <button class="btn sm warn" onclick="if(confirm('确认重启？'))cmd('restart')">重启</button>
+              <button class="btn sm danger" onclick="if(confirm('确认关机？'))cmd('shutdown')">关机</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 实时监控 -->
+      <div class="page" id="p-mon">
+        <div class="pt">实时监控</div><div class="ps">选择设备查看画面 (H.264 WSS 软解)</div>
+        <input id="monS" placeholder="搜索设备..." oninput="filterMon()" style="width:100%;max-width:320px;margin-bottom:12px">
+        <div class="dg" id="ml"></div>
+        <div class="mf" id="miz" style="margin-top:12px;cursor:grab"><img id="mi2" style="display:none"><div class="mp" id="mph">选择上方设备开始监控</div></div>
+        <div style="margin-top:8px;display:flex;gap:8px;align-items:center">
+          <button class="btn sm" onclick="resetZoom()">重置缩放</button>
+          <span style="font-size:11px;color:var(--dim)">滚轮缩放 | 拖拽移动 | 触屏双指缩放</span>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 修改密码 -->
+<div class="modalBg" id="pwdM"><div class="modal"><h3>修改密码</h3><div class="mc">
+  <div class="fg"><label>当前密码</label><input id="pwO" type="password"></div>
+  <div class="fg"><label>新密码</label><input id="pwN" type="password"></div>
+  <div class="fg"><label>确认新密码</label><input id="pw2" type="password"></div>
+</div><div class="mf"><button class="btn" onclick="hideModal('pwdM')">取消</button><button class="btn primary" onclick="doChgPwd()">确认</button></div></div></div>
+
+<!-- Broadway H.264 WASM 软解(监控预览) -->
+<script src="js/Decoder.js"></script>
+<script src="js/YUVCanvas.js"></script>
+<script src="js/Player.js"></script>
+<script>
+const API = 'api.php';
+let wsToken = localStorage.getItem('sa_wstoken') || '';
+let level = 4;
+let allDevs = [], curDev = null;
+let allMonDevs = [], monId = null, monP = null;
+let WSS_BASE = 'wss://your-server.example.com:8006';
+
+const $ = id => document.getElementById(id);
+const LEVEL_NAMES = {1:'信息主任',2:'年级主任',3:'教师',4:'家长'};
+const STATUS_NAMES = {online:'在线',offline:'离线',monitoring:'监控中'};
+
+function msg(text, ok = true) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg show ' + (ok ? 'ok' : 'err');
+  setTimeout(() => m.className = 'msg', 2600);
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function showModal(id) { $(id).classList.add('show'); }
+function hideModal(id) { $(id).classList.remove('show'); }
+
+async function api(p, o = {}) {
+  try {
+    const r = await fetch(API + '?action=' + p, { headers: { 'Content-Type': 'application/json' }, ...o });
+    const d = await r.json();
+    if (r.status === 401) { logout(); return null; }
+    return d;
+  } catch (e) { return null; }
+}
+
+function go(pg) {
+  if (pg !== 'mon') stopMon();
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('on'));
+  const el = $('p-' + pg);
+  if (el) el.classList.add('on');
+  event.target.classList.add('on');
+  if (pg === 'dev') loadDevs();
+  else if (pg === 'mon') loadMon();
+}
+
+/* ---------- 登录 ---------- */
+async function doLogin() {
+  const u = $('lUser').value, p = $('lPass').value;
+  if (!u || !p) return;
+  const d = await api('login', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+  if (d && d.code === 200) {
+    wsToken = d.data.token;
+    localStorage.setItem('sa_wstoken', wsToken);
+    level = d.data.user.level;
+    $('loginWrap').style.display = 'none';
+    $('app').classList.remove('hidden');
+    $('who').textContent = '当前用户: ' + d.data.user.username + ' (' + d.data.user.level_name + ')';
+    $('uName').textContent = d.data.user.full_name || d.data.user.username;
+    $('uRole').textContent = d.data.user.level_name;
+    loadDevs();
+    loadMonCfg();
+    initZoom();
+  } else if (d) { $('lerr').textContent = d.error; $('lerr').style.display = 'block'; }
+}
+function logout() {
+  localStorage.removeItem('sa_wstoken');
+  stopMon();
+  $('app').classList.add('hidden');
+  $('loginWrap').style.display = 'flex';
+  $('p-dev').classList.remove('on');
+  $('p-mon').classList.add('on');
+  loadMon();
+}
+
+/* ---------- 我的设备 ---------- */
+async function loadDevs() {
+  const d = await api('devices&status=all');
+  if (!d || d.code !== 200) return;
+  allDevs = d.data.devices || [];
+  renderDevs(allDevs);
+}
+function renderDevs(list) {
+  $('dTb').innerHTML = list.map(v => `
+    <tr>
+      <td><input type="checkbox" class="devck" value="${esc(v.sn)}" onchange="updateBatch()"></td>
+      <td><b>${esc(v.sn)}</b></td>
+      <td>${esc(v.grade) || '-'}</td><td>${esc(v.classroom) || '-'}</td>
+      <td><span class="badge ${v.session_status === 'online' || v.session_status === 'monitoring' ? 'b-ok' : 'b-er'}">${STATUS_NAMES[v.session_status] || v.session_status}</span></td>
+      <td>${esc(v.last_heartbeat) || '-'}</td>
+      <td><button class="btn ok sm" onclick="selDev('${esc(v.sn)}')">控制</button>
+          <button class="btn danger sm" onclick="delDev('${esc(v.sn)}')">删除</button></td>
+    </tr>`).join('') || '<tr><td colspan="7" style="color:var(--dim);text-align:center">暂无分配设备</td></tr>';
+}
+async function delDev(did) {
+  if (!confirm('确认删除设备 ' + did + '？此操作不可恢复')) return;
+  const r = await api('device_delete', { method: 'POST', body: JSON.stringify({ device_id: did }) });
+  msg(r && r.code === 200 ? '设备已删除' : (r ? r.error : '失败'), r && r.code === 200);
+  loadDevs(); loadMon();
+}
+async function showAddDev() {
+  const did = prompt('输入新设备ID：');
+  if (!did) return;
+  const grade = prompt('输入年级（如 G7）：') || 'G7';
+  const classroom = prompt('输入教室编号：') || '';
+  const r = await api('device_register', { method: 'POST', body: JSON.stringify({ device_id: did, grade, classroom }) });
+  if (r && r.code === 200) {
+    msg('设备已注册');
+    if (r.data.reg_script) alert('注册脚本：\n' + r.data.reg_script);
+    loadDevs(); loadMon();
+  } else { msg(r ? r.error : '失败', false); }
+}
+function filterDev() {
+  const q = ($('devS')?.value || '').toLowerCase();
+  renderDevs(allDevs.filter(v => !q ||
+    String(v.sn).toLowerCase().includes(q) ||
+    (v.grade || '').toLowerCase().includes(q) ||
+    (v.classroom || '').toLowerCase().includes(q)));
+}
+function toggleAll() {
+  const c = $('ca').checked;
+  document.querySelectorAll('.devck').forEach(cb => cb.checked = c);
+  updateBatch();
+}
+function getSelected() { return [...document.querySelectorAll('.devck:checked')].map(cb => cb.value); }
+function updateBatch() {
+  const n = getSelected().length;
+  $('bc').textContent = n;
+  $('batchBar').classList.toggle('show', n > 0);
+}
+async function batchCmd(type) {
+  const ids = getSelected();
+  if (!ids.length) return msg('请先选择设备', false);
+  for (const id of ids) {
+    const p = type === 'start_monitor' ? getMonParams() : {};
+    await api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: type, params: p }) });
+  }
+  msg(`已向 ${ids.length} 台设备下发 ${type}`);
+}
+async function batchNotify() {
+  const ids = getSelected();
+  if (!ids.length) return msg('请先选择设备', false);
+  const m = prompt('输入通知内容：');
+  if (!m) return;
+  for (const id of ids) {
+    await api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: 'notify', params: { title: '系统通知', message: m, timeout: 15 } }) });
+  }
+  msg(`已向 ${ids.length} 台设备发送通知`);
+}
+async function batchBcast() {
+  const ids = getSelected();
+  if (!ids.length) return msg('请先选择设备', false);
+  for (const id of ids) {
+    await api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: 'broadcast', params: { action: 'start' } }) });
+  }
+  msg(`已向 ${ids.length} 台设备开启语音广播`);
+}
+
+/* ---------- 设备控制 ---------- */
+function selDev(id) {
+  curDev = id;
+  $('ct').textContent = '设备控制 - ' + id;
+  $('cp').style.display = 'block';
+  $('cp').scrollIntoView({ behavior: 'smooth' });
+}
+async function cmd(t, p = {}) {
+  if (!curDev) return msg('先选择设备', false);
+  const d = await api('command', { method: 'POST', body: JSON.stringify({ device_id: curDev, cmd_type: t, params: p }) });
+  msg(d && d.code === 200 ? '已下发: ' + t : '下发失败', d && d.code === 200);
+}
+function sendMsg() {
+  const t = $('mi').value.trim();
+  if (!t) return;
+  cmd('notify', { title: '系统通知', message: t, timeout: 15 });
+  $('mi').value = '';
+}
+function getMonParams() {
+  const res = ($('resSel')?.value || '0x0').split('x');
+  return { camera: parseInt($('camSel')?.value || '0'), fps: parseInt($('fpsSel')?.value || '25'),
+           width: parseInt(res[0]), height: parseInt(res[1]), quality: parseInt($('qulSel')?.value || '95') };
+}
+/* ---------- 监控配置: 加载已保存配置 / 保存并推送 ---------- */
+async function loadMonCfg() {
+  const d = await api('configs');
+  if (!d || d.code !== 200) return;
+  const c = (d.data.configs || []).find(x => x.config_key === 'monitor_config');
+  if (!c || !c.config_value) return;
+  try {
+    const v = JSON.parse(c.config_value);
+    if (v.camera != null && $('camSel')) $('camSel').value = String(v.camera);
+    if (v.width != null && v.height != null && $('resSel')) $('resSel').value = v.width + 'x' + v.height;
+    if (v.fps != null && $('fpsSel')) $('fpsSel').value = String(v.fps);
+    if (v.quality != null && $('qulSel')) $('qulSel').value = String(v.quality);
+  } catch (e) { /* 忽略非法配置 */ }
+}
+async function saveMonCfg() {
+  const v = getMonParams();
+  const r = await api('config_save', { method: 'POST', body: JSON.stringify({ config_key: 'monitor_config', config_value: JSON.stringify(v) }) });
+  msg(r && r.code === 200 ? '监控配置已保存并推送到设备' : (r ? r.error : '保存失败'), r && r.code === 200);
+}
+
+/* ---------- 验证码 ---------- */
+let _captchaCallback = null;
+function loadCaptcha() {
+  $('cimg').src = API + '?action=captcha_generate&t=' + Date.now();
+  $('cc').value = '';
+  $('cerr').style.display = 'none';
+}
+async function doCaptcha() {
+  const c = $('cc').value.trim();
+  if (!c) return;
+  $('cerr').style.display = 'none';
+  const d = await api('captcha_verify', { method: 'POST', body: JSON.stringify({ code: c }) });
+  if (d && d.code === 200) {
+    hideModal('cbg');
+    $('cc').value = '';
+    if (_captchaCallback) _captchaCallback();
+  } else {
+    $('cerr').textContent = (d && d.error) || '验证码错误';
+    $('cerr').style.display = 'block';
+    loadCaptcha();
+  }
+}
+function checkCaptcha(cb) {
+  _captchaCallback = cb;
+  showModal('cbg');
+  loadCaptcha();
+  $('cc').focus();
+}
+
+/* ---------- 实时监控（JPEG 轮询） ---------- */
+async function loadMon() {
+  const d = await api('devices&status=online');
+  if (!d || d.code !== 200) return;
+  allMonDevs = d.data.devices || [];
+  renderMon(allMonDevs);
+}
+function renderMon(list) {
+  $('ml').innerHTML = list.map(v => `
+    <div class="dc" onclick="startMon('${esc(v.sn)}')">
+      <div class="n">${esc(v.sn)}</div>
+      <div class="i">${esc(v.grade)} ${esc(v.classroom)}</div>
+    </div>`).join('') || '<div class="empty" style="color:var(--dim);grid-column:1/-1;text-align:center;padding:30px">无在线设备</div>';
+}
+function filterMon() {
+  const q = ($('monS')?.value || '').toLowerCase();
+  renderMon(allMonDevs.filter(v => !q ||
+    String(v.sn).toLowerCase().includes(q) ||
+    (v.grade || '').toLowerCase().includes(q) ||
+    (v.classroom || '').toLowerCase().includes(q)));
+}
+function startMon(id) {
+  _doStartMon(id);
+}
+/* ---------- 实时监控(H.264 WSS 软解 + JPEG 回退) ---------- */
+let monWs = null, monPlayer = null, spsCache = null, ppsCache = null, monCur = null;
+function setMonInfo(t) { }
+function monFrameTick() { }
+function splitNals(u8) {
+  const out = [];
+  let start = -1, nalType = -1;
+  for (let i = 0; i + 3 < u8.length; i++) {
+    if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 1) {
+      if (start >= 0 && i > start) out.push({ type: nalType, buf: u8.subarray(start, i) });
+      start = i; nalType = u8[i + 3] & 0x1F; i += 2;
+    } else if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 0 && u8[i + 3] === 1) {
+      if (start >= 0 && i > start) out.push({ type: nalType, buf: u8.subarray(start, i) });
+      start = i; nalType = u8[i + 4] & 0x1F; i += 3;
+    }
+  }
+  if (start >= 0 && start < u8.length) out.push({ type: nalType, buf: u8.subarray(start) });
+  return out;
+}
+function initPlayer() {
+  if (monPlayer) { try { monPlayer.canvas.remove(); } catch (e) {} monPlayer = null; }
+  if (!window.Player) return;
+  monPlayer = new Player({ useWorker: true, workerFile: 'js/Decoder.js', size: { width: 640, height: 360 } });
+  monPlayer.canvas.style.maxWidth = '100%';
+  monPlayer.canvas.style.display = 'block';
+  $('miz').appendChild(monPlayer.canvas);
+}
+function showJpeg(u8) {
+  if (monPlayer && monPlayer.canvas) monPlayer.canvas.style.display = 'none';
+  const img = $('mi2');
+  img.style.display = 'block';
+  const b = new Blob([u8], { type: 'image/jpeg' });
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(b);
+}
+function feedH264(u8) {
+  for (const n of splitNals(u8)) {
+    if (n.type === 7) spsCache = n.buf;
+    else if (n.type === 8) ppsCache = n.buf;
+  }
+  if (!spsCache || !ppsCache) return;
+  if (!monPlayer) initPlayer();
+  if (monPlayer && !$('miz').contains(monPlayer.canvas)) $('miz').appendChild(monPlayer.canvas);
+  $('mi2').style.display = 'none';
+  const total = spsCache.length + ppsCache.length + u8.length;
+  const merged = new Uint8Array(total);
+  merged.set(spsCache, 0);
+  merged.set(ppsCache, spsCache.length);
+  merged.set(u8, spsCache.length + ppsCache.length);
+  try { monPlayer.decode(merged); } catch (e) { initPlayer(); }
+}
+function onMonFrame(buf) {
+  if (!monId || monCur !== monId || document.hidden) return;
+  // 帧体: [4B seq][4B ts][1B 格式][payload]; 格式 1=JPEG 2=H.264
+  if (buf.length < 9) return;
+  const kind = buf[8];
+  if (kind === 2) feedH264(buf.subarray(9));
+  else if (kind === 1) showJpeg(buf.subarray(9));
+}
+function openMonWs(id) {
+  const tk = wsToken || '';
+  if (!tk) { fallbackPoll(id); return; }
+  const url = WSS_BASE + '/video?sn=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(tk);
+  try { monWs = new WebSocket(url); } catch (e) { fallbackPoll(id); return; }
+  monWs.binaryType = 'arraybuffer';
+  monWs.onmessage = (e) => { if (typeof e.data === 'string') return; onMonFrame(new Uint8Array(e.data)); };
+  monWs.onclose = () => { if (monId !== id) return; fallbackPoll(id); };
+}
+function fallbackPoll(id) {
+  if (!monId || monId !== id) return;
+  if (monP) clearInterval(monP);
+  if (monPlayer && monPlayer.canvas) monPlayer.canvas.style.display = 'none';
+  $('mi2').style.display = 'block';
+  const img = $('mi2');
+  async function poll() {
+    if (!monId || monId !== id || document.hidden) return;
+    try {
+      const r = await fetch(API + '?action=screenshot&sn=' + encodeURIComponent(id));
+      if (r.ok) {
+        const b = await r.blob(), u = URL.createObjectURL(b);
+        if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+        img.src = u;
+      }
+    } catch (e) {}
+  }
+  poll();
+  monP = setInterval(poll, 200);
+}
+function openMon(id) {
+  stopMon();
+  monId = id;
+  monCur = id;
+  $('mph').style.display = 'none';
+  api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: 'start_video', params: getMonParams() }) });
+  openMonWs(id);
+}
+function _doStartMon(id) {
+  openMon(id);
+}
+function stopMon() {
+  if (monP) { clearInterval(monP); monP = null; }
+  if (monWs) { try { monWs.close(); } catch (e) {} monWs = null; }
+  if (monPlayer) { try { monPlayer.canvas.remove(); } catch (e) {} monPlayer = null; }
+  spsCache = ppsCache = null;
+  if (monId) {
+    api('command', { method: 'POST', body: JSON.stringify({ device_id: monId, cmd_type: 'stop_video', params: {} }) });
+    monId = null;
+  }
+  monCur = null;
+  $('mi2').style.display = 'none';
+  $('mph').style.display = 'block';
+}
+function restartMon() {
+  // 监控中修改摄像头/分辨率/帧率/质量 -> 按新参数重启推流
+  if (!monId) return;
+  const id = monId;
+  stopMon();
+  setTimeout(() => startMon(id), 300);
+}
+function startWithParams() {
+  if (!curDev) return msg('先选择设备', false);
+  $('cp').style.display = 'none';
+  $('p-dev').classList.remove('on');
+  $('p-mon').classList.add('on');
+  openMon(curDev);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && monP) { clearInterval(monP); monP = null; }
+});
+
+/* ---------- 缩放 / 拖拽 ---------- */
+let _zoom = 1, _panX = 0, _panY = 0, _dragging = false, _lx = 0, _ly = 0;
+function initZoom() {
+  const el = $('miz');
+  if (!el) return;
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    _zoom = Math.max(0.2, Math.min(5, _zoom + (e.deltaY > 0 ? -0.1 : 0.1)));
+    el.style.transform = `translate(${_panX}px,${_panY}px) scale(${_zoom})`;
+  }, { passive: false });
+  el.addEventListener('mousedown', e => { _dragging = true; _lx = e.clientX; _ly = e.clientY; el.style.cursor = 'grabbing'; });
+  document.addEventListener('mousemove', e => {
+    if (!_dragging) return;
+    _panX += e.clientX - _lx; _panY += e.clientY - _ly;
+    _lx = e.clientX; _ly = e.clientY;
+    el.style.transform = `translate(${_panX}px,${_panY}px) scale(${_zoom})`;
+  });
+  document.addEventListener('mouseup', () => { _dragging = false; if (el) el.style.cursor = 'grab'; });
+  let _ld = 0;
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length === 2) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      _ld = Math.sqrt(dx * dx + dy * dy);
+    }
+  });
+  el.addEventListener('touchmove', e => {
+    if (e.touches.length === 2) {
+      e.preventDefault();
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      _zoom = Math.max(0.2, Math.min(5, _zoom * (d / _ld)));
+      _ld = d;
+      el.style.transform = `scale(${_zoom})`;
+    }
+  }, { passive: false });
+}
+function resetZoom() {
+  _zoom = 1; _panX = 0; _panY = 0;
+  const el = $('miz');
+  if (el) el.style.transform = 'scale(1)';
+}
+
+/* ---------- 修改密码 ---------- */
+async function doChgPwd() {
+  const o = $('pwO').value, n = $('pwN').value, n2 = $('pw2').value;
+  if (!o || !n) return msg('填写完整', false);
+  if (n !== n2) return msg('两次不一致', false);
+  if (n.length < 6) return msg('至少6位', false);
+  const r = await api('change_password', { method: 'POST', body: JSON.stringify({ old_password: o, new_password: n }) });
+  hideModal('pwdM');
+  msg(r && r.code === 200 ? '密码已修改' : (r ? r.error : '失败'), r && r.code === 200);
+}
+
+/* ---------- 启动 ---------- */
+(function() {
+  const tk = localStorage.getItem('sa_wstoken');
+  if (tk) {
+    api('me').then(d => {
+      if (d && d.code === 200) {
+        wsToken = tk;
+        level = d.data.level;
+        $('loginWrap').style.display = 'none';
+        $('app').classList.remove('hidden');
+        $('who').textContent = '当前用户: ' + d.data.username + ' (' + d.data.level_name + ')';
+        $('uName').textContent = d.data.full_name || d.data.username;
+        $('uRole').textContent = d.data.level_name;
+        loadDevs();
+        loadMonCfg();
+        initZoom();
+      } else { logout(); }
+    }).catch(() => logout());
+  } else {
+    logout();
+    loadMon();
+  }
+  loadMon();
+})();
+</script>
+</body>
+</html>

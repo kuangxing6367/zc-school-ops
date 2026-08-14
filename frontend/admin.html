@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学校希沃一体机运维管理系统 · 管理面板</title>
+<style>
+  :root { --bg:#0f1420; --panel:#161d2e; --panel2:#1c2540; --line:#26314f;
+          --txt:#dbe4ff; --dim:#7e8db3; --acc:#4d8dff; --ok:#35c47c; --warn:#f2b950; --err:#e5534b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--txt); font:14px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:12px 22px; border-bottom:1px solid var(--line);
+           background:linear-gradient(90deg,#101a33,#0f1420); flex-wrap:wrap; }
+  header h1 { font-size:17px; font-weight:600; letter-spacing:1px; }
+  header .sub { color:var(--dim); font-size:12px; }
+  header .right { margin-left:auto; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .btn { background:var(--panel2); color:var(--txt); border:1px solid var(--line); padding:6px 14px;
+         border-radius:8px; cursor:pointer; font-size:13px; transition:border .15s; }
+  .btn:hover { border-color:var(--acc); color:#fff; }
+  .btn.danger { color:var(--err); } .btn.danger:hover { border-color:var(--err); }
+  .btn.ok { color:var(--ok); } .btn.ok:hover { border-color:var(--ok); }
+  .btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
+  .btn.warn { color:var(--warn); } .btn.warn:hover { border-color:var(--warn); }
+  .btn.sm { padding:3px 10px; font-size:12px; }
+  .layout { display:flex; min-height:calc(100vh - 51px); }
+  .side { width:190px; background:var(--panel); border-right:1px solid var(--line); padding:14px 0; flex-shrink:0; }
+  .side .user { padding:10px 18px; border-bottom:1px solid var(--line); margin-bottom:8px; }
+  .side .user b { font-size:13px; display:block; }
+  .side .user span { font-size:11px; color:var(--dim); }
+  .nav { padding:9px 18px; font-size:13px; color:var(--dim); cursor:pointer; border-left:3px solid transparent;
+         transition:all .15s; }
+  .nav:hover { background:var(--panel2); color:var(--txt); }
+  .nav.on { border-left-color:var(--acc); color:var(--acc); background:var(--panel2); font-weight:500; }
+  main { flex:1; padding:20px 24px; overflow-y:auto; }
+  .page { display:none; } .page.on { display:block; }
+  .pt { font-size:19px; font-weight:600; margin-bottom:4px; }
+  .ps { font-size:13px; color:var(--dim); margin-bottom:16px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; overflow:hidden; }
+  .panel h2 { font-size:14px; padding:12px 16px; background:var(--panel2); border-bottom:1px solid var(--line);
+              display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .panel h2 .tools { margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .panel .body { padding:14px 16px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--dim); font-weight:500; font-size:12px; background:#131a2b; }
+  tr:hover td { background:#1a2337; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+  .dot.on { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .dot.mon { background:var(--acc); box-shadow:0 0 6px var(--acc); }
+  .dot.off { background:#3a4565; }
+  .badge { display:inline-block; padding:2px 9px; border-radius:10px; font-size:11px; font-weight:500; }
+  .b-ok { background:rgba(53,196,124,.12); color:var(--ok); }
+  .b-mon { background:rgba(77,141,255,.12); color:var(--acc); }
+  .b-er { background:rgba(229,83,75,.12); color:var(--err); }
+  .b-dim { background:rgba(126,141,179,.12); color:var(--dim); }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:16px; }
+  .stat { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; text-align:center; }
+  .stat .v { font-size:26px; font-weight:700; color:var(--acc); }
+  .stat .v.ok { color:var(--ok); } .stat .v.er { color:var(--err); }
+  .stat .l { font-size:12px; color:var(--dim); margin-top:4px; }
+  input,select,textarea { background:#0e1526; border:1px solid var(--line); color:var(--txt); padding:7px 10px;
+                 border-radius:8px; font-size:13px; outline:none; }
+  input:focus,select:focus,textarea:focus { border-color:var(--acc); }
+  .fg { margin-bottom:12px; } .fg label { display:block; font-size:12px; font-weight:500; margin-bottom:5px; color:var(--dim); }
+  .fg input,.fg select,.fg textarea { width:100%; }
+  .msg { position:fixed; top:16px; left:50%; transform:translateX(-50%); padding:10px 20px; border-radius:10px;
+         z-index:999; opacity:0; transition:opacity .3s; font-size:13px; }
+  .msg.show { opacity:1; }
+  .msg.ok { background:#123a2b; color:var(--ok); border:1px solid var(--ok); }
+  .msg.err { background:#3a1620; color:var(--err); border:1px solid var(--err); }
+  #loginWrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; background:var(--bg); z-index:100; }
+  .loginBox { width:320px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:30px; }
+  .loginBox h1 { font-size:20px; margin-bottom:6px; letter-spacing:2px; text-align:center; }
+  .loginBox p { color:var(--dim); text-align:center; font-size:12px; margin-bottom:20px; }
+  .loginBox input { width:100%; margin-bottom:12px; }
+  .loginBox button { width:100%; padding:9px; font-size:14px; }
+  .hidden { display:none !important; }
+  .modalBg { display:none; position:fixed; inset:0; background:rgba(4,7,13,.72); z-index:200;
+             align-items:center; justify-content:center; }
+  .modalBg.show { display:flex; }
+  .modal { background:var(--panel); border:1px solid var(--line); border-radius:14px; width:92%; max-width:480px;
+           max-height:86vh; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.4); }
+  .modal h3 { font-size:15px; padding:14px 18px; background:var(--panel2); border-bottom:1px solid var(--line); }
+  .modal .mc { padding:16px 18px; overflow-y:auto; max-height:60vh; }
+  .modal .mf { padding:12px 18px; border-top:1px solid var(--line); display:flex; justify-content:flex-end; gap:8px; }
+  pre.script { font-size:11px; background:#0b1120; padding:10px; border:1px solid var(--line); border-radius:8px;
+               white-space:pre-wrap; word-break:break-all; max-height:140px; overflow-y:auto; cursor:pointer; }
+  #monitorWrap { display:none; position:fixed; inset:0; background:rgba(6,9,16,.96); z-index:150; flex-direction:column; }
+  #monitorWrap.show { display:flex; }
+  #monitorHead { display:flex; align-items:center; gap:12px; padding:10px 18px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  #monitorWrap img { flex:1; margin:12px; border-radius:8px; background:#000; object-fit:contain; max-width:calc(100% - 24px); }
+  .cap { display:inline-flex; gap:8px; align-items:center; }
+  .cap img { cursor:pointer; border-radius:6px; height:46px; border:1px solid var(--line); }
+  .batchBar { padding:10px 16px; background:var(--panel2); border-bottom:1px solid var(--line);
+              display:none; align-items:center; gap:8px; flex-wrap:wrap; }
+  .batchBar.show { display:flex; }
+  .cr { display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:9px 0; border-bottom:1px solid var(--line); }
+  .cr:last-child { border-bottom:none; }
+  .cl { font-size:12px; font-weight:600; color:var(--dim); min-width:46px; }
+  .cbox { max-width:150px; }
+  input[type=range] { -webkit-appearance:none; height:4px; background:var(--line); border-radius:2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:15px; height:15px; background:var(--acc); border-radius:50%; }
+</style>
+</head>
+<body>
+
+<div id="msg" class="msg"></div>
+
+<!-- 登录 -->
+<div id="loginWrap">
+  <div class="loginBox">
+    <h1>运维管理台</h1>
+    <p>学校希沃一体机运维管理系统 · 管理面板</p>
+    <input id="lUser" placeholder="用户名" value="admin" autocomplete="off">
+    <input id="lPass" type="password" placeholder="密码" value="" autocomplete="off">
+    <div id="lerr" style="color:var(--err);font-size:12px;display:none;margin-bottom:10px"></div>
+    <button class="btn primary" onclick="doLogin()">登 录</button>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="app" class="hidden">
+  <header>
+    <h1>运维管理台</h1>
+    <span class="sub" id="who"></span>
+    <div class="right">
+      <button class="btn sm" onclick="showModal('pwdM')">修改密码</button>
+      <button class="btn sm danger" onclick="logout()">退出</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div class="side">
+      <div class="user"><b id="uName">管理员</b><span id="uRole">信息主任</span></div>
+      <div class="nav on" onclick="go('dash')">总览</div>
+      <div class="nav" onclick="go('dev')">设备管理</div>
+      <div class="nav" onclick="go('mon')">实时监控</div>
+      <div class="nav" onclick="go('cmd')">指令下发</div>
+      <div class="nav" onclick="go('usr')">用户管理</div>
+      <div class="nav" onclick="go('log')">系统日志</div>
+      <div class="nav" onclick="go('cfg')">系统配置</div>
+    </div>
+
+    <main>
+      <!-- 总览 -->
+      <div class="page on" id="p-dash">
+        <div class="pt">系统总览</div><div class="ps">运行状态概览</div>
+        <div class="stats">
+          <div class="stat"><div class="v" id="sT">0</div><div class="l">设备总数</div></div>
+          <div class="stat"><div class="v ok" id="sO">0</div><div class="l">在线</div></div>
+          <div class="stat"><div class="v" id="sM">0</div><div class="l">监控中</div></div>
+          <div class="stat"><div class="v er" id="sF">0</div><div class="l">离线</div></div>
+        </div>
+        <div class="panel"><h2>最近登录</h2>
+          <div style="overflow-x:auto"><table><thead><tr><th>用户</th><th>时间</th><th>IP</th><th>结果</th></tr></thead>
+          <tbody id="dl"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- 设备管理 -->
+      <div class="page" id="p-dev">
+        <div class="pt">设备管理</div><div class="ps">注册 / 修改 / 删除 / 分配设备</div>
+        <div class="panel">
+          <h2>设备列表
+            <span class="tools">
+              <select id="df" onchange="loadDevs()" style="width:100px">
+                <option value="all">全部</option><option value="online">在线</option>
+                <option value="offline">离线</option><option value="monitoring">监控中</option>
+              </select>
+              <input id="devS" placeholder="搜索设备ID / 年级 / 教室..." style="width:190px" oninput="filterDevs()">
+              <button class="btn ok sm" onclick="showModal('regM')">注册设备</button>
+              <button class="btn sm" onclick="loadDevs()">刷新</button>
+            </span>
+          </h2>
+          <div class="batchBar" id="batchBar">
+            <span style="font-size:12px;color:var(--acc)">已选 <b id="bc">0</b> 台</span>
+            <button class="btn sm ok" onclick="batchCmd('start_monitor')">批量监控</button>
+            <button class="btn sm" onclick="batchCmd('stop_monitor')">停止监控</button>
+            <button class="btn sm" onclick="batchCmd('restart')">批量重启</button>
+            <button class="btn sm danger" onclick="batchCmd('shutdown')">批量关机</button>
+            <button class="btn sm" onclick="batchCmd('lock_screen')">批量锁屏</button>
+            <button class="btn sm" onclick="batchNotify()">批量通知</button>
+            <button class="btn sm ok" onclick="batchBcast()">批量语音</button>
+          </div>
+          <div style="overflow-x:auto"><table>
+            <thead><tr><th><input type="checkbox" id="ca" onchange="toggleAll()"></th><th>设备ID</th><th>年级</th><th>教室</th><th>IP</th><th>状态</th><th>分配给</th><th>在线</th><th>操作</th></tr></thead>
+            <tbody id="dTb"></tbody>
+          </table></div>
+        </div>
+        <div class="panel" id="dcP" style="display:none">
+          <h2 id="dcT">设备控制
+            <span class="tools"><button class="btn sm" onclick="$('dcP').style.display='none'">关闭</button></span>
+          </h2>
+          <div class="body">
+            <div class="cr"><span class="cl">监控</span>
+              <button class="btn sm ok" onclick="dcCmd('start_monitor')">开始</button>
+              <button class="btn sm" onclick="dcCmd('stop_monitor')">停止</button>
+              <button class="btn sm" onclick="dcCmd('screenshot')">截屏</button>
+              <select class="cbox" id="dcC" onchange="syncMonSel('dcC')"><option value="0">Cam0</option><option value="1">Cam1</option></select>
+              <select class="cbox" id="dcR" onchange="syncMonSel('dcR')"><option value="0x0">自动</option><option value="640x480">640x480</option><option value="1280x720">720p</option><option value="1920x1080">1080p</option></select>
+              <select class="cbox" id="dcF" onchange="syncMonSel('dcF')"><option value="15">15</option><option value="25" selected>25</option><option value="30">30</option></select>
+              <select class="cbox" id="dcQ" onchange="syncMonSel('dcQ')"><option value="95" selected>Q95</option><option value="80">Q80</option><option value="60">Q60</option></select>
+              <button class="btn sm ok" onclick="saveMonCfg()" title="保存为全局默认监控配置并推送到所有设备">保存配置</button>
+            </div>
+            <div class="cr"><span class="cl">音量</span>
+              <input type="range" id="dcV" min="0" max="100" value="50" oninput="$('dcVV').textContent=this.value+'%'" style="width:110px">
+              <span id="dcVV" style="font-size:12px;width:34px">50%</span>
+              <button class="btn sm" onclick="dcCmd('set_volume',{level:parseInt($('dcV').value)})">设置</button>
+              <button class="btn sm" onclick="dcCmd('mute')">静音</button>
+              <button class="btn sm" onclick="dcCmd('unmute')">取消</button>
+            </div>
+            <div class="cr"><span class="cl">通知</span>
+              <input type="text" id="dcM" placeholder="输入文字消息..." onkeydown="if(event.key==='Enter')dcMsg()" style="flex:1;min-width:160px">
+              <button class="btn sm primary" onclick="dcMsg()">发送</button>
+            </div>
+            <div class="cr"><span class="cl">系统</span>
+              <button class="btn sm" onclick="dcCmd('lock_screen')">锁屏</button>
+              <button class="btn sm warn" onclick="if(confirm('确认重启？'))dcCmd('restart')">重启</button>
+              <button class="btn sm danger" onclick="if(confirm('确认关机？'))dcCmd('shutdown')">关机</button>
+              <button class="btn sm" onclick="dcCmd('system_info')">系统信息</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 实时监控 -->
+      <div class="page" id="p-mon">
+        <div class="pt">实时监控</div><div class="ps">选择设备查看画面 (H.264 WSS 软解)</div>
+        <div class="panel"><h2>监控设置
+          <span class="tools"><button class="btn sm ok" onclick="saveMonCfg()" title="保存为全局默认监控配置并推送到所有设备">保存监控配置</button></span>
+        </h2>
+        <div class="body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <span style="font-size:12px;color:var(--dim)">摄像头</span>
+          <select class="cbox" id="monC" onchange="syncMonSel('monC')"><option value="0">Cam0</option><option value="1">Cam1</option></select>
+          <span style="font-size:12px;color:var(--dim)">分辨率</span>
+          <select class="cbox" id="monR" onchange="syncMonSel('monR')"><option value="0x0">自动</option><option value="640x480">640x480</option><option value="1280x720">720p</option><option value="1920x1080">1080p</option></select>
+          <span style="font-size:12px;color:var(--dim)">帧率</span>
+          <select class="cbox" id="monF" onchange="syncMonSel('monF')"><option value="15">15</option><option value="25" selected>25</option><option value="30">30</option></select>
+          <span style="font-size:12px;color:var(--dim)">质量</span>
+          <select class="cbox" id="monQ" onchange="syncMonSel('monQ')"><option value="95" selected>Q95</option><option value="80">Q80</option><option value="60">Q60</option></select>
+          <span style="font-size:11px;color:var(--dim)">保存后作为全局默认监控配置，并推送到所有设备（客户端写入注册表）；监控中修改会自动重启推流</span>
+        </div></div>
+        <div class="panel"><div class="body" id="ml" style="display:flex;flex-wrap:wrap;gap:10px"></div></div>
+        <div class="panel" style="padding:4px;min-height:300px;display:flex;align-items:center;justify-content:center">
+          <div id="mi" style="max-width:100%;display:none;align-items:center;justify-content:center;flex-direction:column"></div>
+          <div class="ps" id="mph" style="margin:0;color:var(--dim)">选择上方设备开始监控</div>
+        </div>
+      </div>
+
+      <!-- 指令下发 -->
+      <div class="page" id="p-cmd">
+        <div class="pt">指令下发</div><div class="ps">下发指令与执行记录</div>
+        <div class="panel"><h2>下发指令</h2><div class="body" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <select id="cd" style="width:120px"></select>
+          <select id="cc" style="width:100px">
+            <option value="restart">重启</option><option value="shutdown">关机</option>
+            <option value="lock_screen">锁屏</option><option value="screenshot">截屏</option>
+            <option value="notify">通知</option><option value="set_volume">设音量</option>
+            <option value="mute">静音</option><option value="unmute">取消静音</option>
+            <option value="popup">弹窗</option><option value="system_info">系统信息</option>
+            <option value="execute_script">执行脚本</option><option value="list_files">列文件</option>
+          </select>
+          <input id="cp2" placeholder="参数JSON {}" style="width:180px">
+          <button class="btn primary sm" onclick="doIssueCmd()">下发</button>
+        </div></div>
+        <div class="panel"><h2>执行记录</h2>
+          <div style="overflow-x:auto"><table><thead><tr><th>指令ID</th><th>设备</th><th>类型</th><th>下发者</th><th>状态</th><th>时间</th></tr></thead>
+          <tbody id="cTb"></tbody></table></div>
+        </div>
+      </div>
+
+      <!-- 用户管理 -->
+      <div class="page" id="p-usr">
+        <div class="pt">用户管理</div><div class="ps">创建 / 编辑 / 分配设备</div>
+        <div class="panel"><h2>用户列表
+          <span class="tools"><button class="btn ok sm" onclick="showModal('nuM')">创建用户</button></span></h2>
+          <div style="overflow-x:auto"><table><thead><tr><th>用户名</th><th>姓名</th><th>权限</th><th>年级</th><th>已分配设备</th><th>状态</th><th>操作</th></tr></thead>
+          <tbody id="uTb"></tbody></table></div>
+        </div>
+        <div class="panel" id="asP" style="display:none">
+          <h2 id="asT">分配设备<span class="tools"><button class="btn sm" onclick="$('asP').style.display='none'">关闭</button></span></h2>
+          <div class="body">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">
+              <button class="btn sm" onclick="asGrade('G7')">分配G7全部</button>
+              <button class="btn sm" onclick="asGrade('G8')">分配G8全部</button>
+              <button class="btn sm" onclick="asGrade('G9')">分配G9全部</button>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center">
+              <select id="asD" style="flex:1"></select>
+              <button class="btn sm ok" onclick="asSingle()">分配</button>
+              <button class="btn sm danger" onclick="asUnbind()">取消分配</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 系统日志 -->
+      <div class="page" id="p-log">
+        <div class="pt">系统日志</div><div class="ps">登录审计</div>
+        <div class="panel"><div style="overflow-x:auto"><table><thead><tr><th>用户</th><th>时间</th><th>IP</th><th>结果</th><th>UA</th></tr></thead>
+        <tbody id="lTb"></tbody></table></div></div>
+      </div>
+
+      <!-- 系统配置 -->
+      <div class="page" id="p-cfg">
+        <div class="pt">系统配置</div><div class="ps">运行参数</div>
+        <div class="panel"><div style="overflow-x:auto"><table><thead><tr><th>配置键</th><th>值</th><th>说明</th><th>操作</th></tr></thead>
+        <tbody id="cfgT"></tbody></table></div></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- 注册设备 -->
+<div class="modalBg" id="regM"><div class="modal"><h3>注册设备</h3><div class="mc">
+  <div class="fg"><label>设备ID</label><input id="rDid"></div>
+  <div class="fg"><label>年级</label><select id="rGrade"><option>G7</option><option>G8</option><option>G9</option></select></div>
+  <div class="fg"><label>教室</label><input id="rRoom"></div>
+  <div id="rOk" style="display:none;margin-top:12px;padding:12px;background:var(--panel2);border-radius:8px">
+    <label style="font-size:12px;color:var(--dim)">注册脚本（点击复制）</label>
+    <pre class="script" id="rScr" onclick="copyText($('rScr').textContent)"></pre>
+  </div>
+</div><div class="mf"><button class="btn" onclick="hideModal('regM')">取消</button><button class="btn primary" onclick="doRegDev()">注册</button></div></div></div>
+
+<!-- Token -->
+<div class="modalBg" id="tokM"><div class="modal"><h3 id="tkT">Token</h3><div class="mc">
+  <div class="fg"><label>Token（点击复制）</label><pre class="script" id="tkV" onclick="copyText($('tkV').textContent)"></pre></div>
+  <div class="fg"><label>注册表脚本（点击复制）</label><pre class="script" id="tkS" onclick="copyText($('tkS').textContent)"></pre></div>
+</div><div class="mf"><button class="btn" onclick="hideModal('tokM')">关闭</button></div></div></div>
+
+<!-- 编辑设备 -->
+<div class="modalBg" id="edM"><div class="modal"><h3>编辑设备</h3><div class="mc">
+  <input type="hidden" id="edD">
+  <div class="fg"><label>设备ID（新ID=重命名）</label><input id="edND"></div>
+  <div class="fg"><label>年级</label><select id="edG"><option>G7</option><option>G8</option><option>G9</option></select></div>
+  <div class="fg"><label>教室</label><input id="edR"></div>
+</div><div class="mf"><button class="btn" onclick="hideModal('edM')">取消</button><button class="btn primary" onclick="doEditDev()">保存</button></div></div></div>
+
+<!-- 创建用户 -->
+<div class="modalBg" id="nuM"><div class="modal"><h3>创建用户</h3><div class="mc">
+  <div class="fg"><label>用户名</label><input id="nU"></div>
+  <div class="fg"><label>密码</label><input id="nP" type="password" value="123456"></div>
+  <div class="fg"><label>姓名</label><input id="nN"></div>
+  <div class="fg"><label>权限</label><select id="nL"><option value="2">年级主任</option><option value="3" selected>教师</option><option value="4">家长(仅观看)</option></select></div>
+  <div class="fg"><label>年级</label><select id="nG"><option value="">无</option><option>G7</option><option>G8</option><option>G9</option></select></div>
+</div><div class="mf"><button class="btn" onclick="hideModal('nuM')">取消</button><button class="btn primary" onclick="doCreateUser()">创建</button></div></div></div>
+
+<!-- 编辑用户 -->
+<div class="modalBg" id="euM"><div class="modal"><h3>编辑用户</h3><div class="mc">
+  <input type="hidden" id="euId">
+  <div class="fg"><label>用户名</label><input id="euU" readonly style="opacity:.6"></div>
+  <div class="fg"><label>姓名</label><input id="euN"></div>
+  <div class="fg"><label>权限</label><select id="euL"><option value="2">年级主任</option><option value="3">教师</option><option value="4">家长(仅观看)</option></select></div>
+  <div class="fg"><label>年级</label><select id="euG"><option value="">无</option><option>G7</option><option>G8</option><option>G9</option></select></div>
+  <div class="fg"><label>状态</label><select id="euA"><option value="1">启用</option><option value="0">禁用</option></select></div>
+</div><div class="mf"><button class="btn" onclick="hideModal('euM')">取消</button><button class="btn primary" onclick="doEditUser()">保存</button></div></div></div>
+
+<!-- 修改密码 -->
+<div class="modalBg" id="pwdM"><div class="modal"><h3>修改密码</h3><div class="mc">
+  <div class="fg"><label>当前密码</label><input id="pwO" type="password"></div>
+  <div class="fg"><label>新密码</label><input id="pwN" type="password"></div>
+  <div class="fg"><label>确认新密码</label><input id="pw2" type="password"></div>
+</div><div class="mf"><button class="btn" onclick="hideModal('pwdM')">取消</button><button class="btn primary" onclick="doChgPwd()">确认</button></div></div></div>
+
+<!-- 监控全屏 -->
+<div id="monitorWrap">
+  <div id="monitorHead">
+    <button class="btn" onclick="closeMonitor()">← 返回</button>
+    <b id="monitorTitle"></b>
+    <span id="monitorInfo" style="color:var(--dim);font-size:12px"></span>
+    <span style="margin-left:auto"></span>
+    <button class="btn" onclick="closeMonitor()">关闭监控</button>
+  </div>
+  <img id="monitorImg" alt="监控画面" style="max-width:100%;display:none">
+</div>
+
+<!-- Broadway H.264 WASM 软解(监控预览) -->
+<script src="js/Decoder.js"></script>
+<script src="js/YUVCanvas.js"></script>
+<script src="js/Player.js"></script>
+<script>
+const API = 'api.php';
+let WSS_BASE = 'wss://your-server.example.com:8006';
+let wsToken = localStorage.getItem('sa_wstoken') || '';
+let level = 4;
+let allDevs = [], curDev = null;
+let monId = null, monP = null;
+let frameCount = 0, lastInfoAt = 0;
+
+const $ = id => document.getElementById(id);
+const LEVEL_NAMES = {1:'信息主任',2:'年级主任',3:'教师',4:'家长'};
+const STATUS_NAMES = {online:'在线',offline:'离线',monitoring:'监控中'};
+
+function msg(text, ok = true) {
+  const m = $('msg');
+  m.textContent = text;
+  m.className = 'msg show ' + (ok ? 'ok' : 'err');
+  setTimeout(() => m.className = 'msg', 2600);
+}
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g,
+    c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function copyText(t) { navigator.clipboard.writeText(t); msg('已复制'); }
+function showModal(id) { $(id).classList.add('show'); }
+function hideModal(id) { $(id).classList.remove('show'); }
+
+async function api(p, o = {}) {
+  try {
+    const r = await fetch(API + '?action=' + p, {
+      headers: { 'Content-Type': 'application/json' },
+      ...o
+    });
+    const d = await r.json();
+    if (r.status === 401) { logout(); return null; }
+    return d;
+  } catch (e) { return null; }
+}
+
+function go(pg) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.nav').forEach(n => n.classList.remove('on'));
+  const el = $('p-' + pg);
+  if (el) el.classList.add('on');
+  event.target.classList.add('on');
+  const m = { dash: loadDash, dev: loadDevs, mon: loadMon, cmd: loadCmds, usr: loadUsers, log: loadLogs, cfg: loadCfg };
+  if (m[pg]) m[pg]();
+}
+
+/* ---------- 登录 ---------- */
+async function doLogin() {
+  const d = await api('login', { method: 'POST', body: JSON.stringify({
+    username: $('lUser').value, password: $('lPass').value }) });
+  if (d && d.code === 200) {
+    if (d.data.user.level > 1) { $('lerr').textContent = '权限不足'; $('lerr').style.display = 'block'; return; }
+    wsToken = d.data.token;
+    localStorage.setItem('sa_wstoken', wsToken);
+    const u = d.data.user;
+    $('who').textContent = '当前用户: ' + u.username + ' (' + u.level_name + ')';
+    $('uName').textContent = u.full_name || u.username;
+    $('uRole').textContent = u.level_name;
+    level = u.level;
+    $('loginWrap').style.display = 'none';
+    $('app').classList.remove('hidden');
+    loadMonCfg();
+    loadDash();
+  } else if (d) { $('lerr').textContent = d.error; $('lerr').style.display = 'block'; }
+}
+function logout() {
+  localStorage.removeItem('sa_wstoken');
+  closeMonitor();
+  $('app').classList.add('hidden');
+  $('loginWrap').style.display = 'flex';
+}
+
+/* ---------- 总览 ---------- */
+async function loadDash() {
+  const d = await api('stats');
+  if (d && d.code === 200) {
+    $('sT').textContent = d.data.devices.total;
+    $('sO').textContent = d.data.devices.online;
+    $('sM').textContent = d.data.devices.monitoring;
+    $('sF').textContent = d.data.devices.offline;
+  }
+  const l = await api('login_logs&limit=10');
+  if (l && l.code === 200) {
+    $('dl').innerHTML = (l.data.logs || []).map(r =>
+      `<tr><td>${esc(r.username)}</td><td>${esc(r.login_time)}</td><td>${esc(r.client_ip)}</td>
+       <td><span class="badge ${r.success ? 'b-ok' : 'b-er'}">${r.success ? '成功' : '失败'}</span></td></tr>`
+    ).join('') || '<tr><td colspan="4" style="color:var(--dim);text-align:center">暂无</td></tr>';
+  }
+}
+
+/* ---------- 设备管理 ---------- */
+async function loadDevs() {
+  const d = await api('devices&status=' + ($('df')?.value || 'all'));
+  if (!d || d.code !== 200) return;
+  allDevs = d.data.devices || [];
+  renderDevs(allDevs);
+}
+function renderDevs(list) {
+  $('dTb').innerHTML = list.map(v => `
+    <tr>
+      <td><input type="checkbox" class="devck" value="${esc(v.sn)}" onchange="updateBatch()"></td>
+      <td><b>${esc(v.sn)}</b></td>
+      <td>${esc(v.grade) || '-'}</td><td>${esc(v.classroom) || '-'}</td>
+      <td>${esc(v.ip_address) || '-'}</td>
+      <td><span class="badge ${v.session_status === 'online' || v.session_status === 'monitoring' ? 'b-ok' : 'b-er'}">${STATUS_NAMES[v.session_status] || v.session_status}</span></td>
+      <td>${esc(v.assigned_to) || '-'}</td>
+      <td>${esc(v.last_heartbeat) || '-'}</td>
+      <td style="white-space:nowrap">
+        <button class="btn ok sm" onclick="openCtrl('${esc(v.sn)}')">控制</button>
+        <button class="btn sm" onclick="viewToken('${esc(v.sn)}')">Token</button>
+        <button class="btn sm" onclick="editDev('${esc(v.sn)}','${esc(v.grade)||''}','${esc(v.classroom)||''}')">修改</button>
+        <button class="btn danger sm" onclick="delDev('${esc(v.sn)}')">删除</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="9" style="color:var(--dim);text-align:center">无设备</td></tr>';
+}
+function filterDevs() {
+  const q = ($('devS')?.value || '').toLowerCase();
+  renderDevs(allDevs.filter(v => !q ||
+    String(v.sn).toLowerCase().includes(q) ||
+    (v.grade || '').toLowerCase().includes(q) ||
+    (v.classroom || '').toLowerCase().includes(q)));
+}
+function toggleAll() {
+  const c = $('ca').checked;
+  document.querySelectorAll('.devck').forEach(cb => cb.checked = c);
+  updateBatch();
+}
+function getSelected() { return [...document.querySelectorAll('.devck:checked')].map(cb => cb.value); }
+function updateBatch() {
+  const n = getSelected().length;
+  $('bc').textContent = n;
+  $('batchBar').classList.toggle('show', n > 0);
+}
+async function batchCmd(type) {
+  const ids = getSelected();
+  if (!ids.length) return msg('请先选择设备', false);
+  if (!confirm(`向 ${ids.length} 台设备下发 ${type}？`)) return;
+  for (const id of ids) {
+    const p = type === 'start_monitor' ? getMonParams() : {};
+    await api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: type, params: p }) });
+  }
+  msg(`已向 ${ids.length} 台设备下发 ${type}`);
+}
+async function batchNotify() {
+  const ids = getSelected();
+  if (!ids.length) return msg('请先选择设备', false);
+  const m = prompt('输入通知内容：');
+  if (!m) return;
+  for (const id of ids) {
+    await api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: 'notify', params: { title: '系统通知', message: m, timeout: 15 } }) });
+  }
+  msg(`已向 ${ids.length} 台设备发送通知`);
+}
+async function batchBcast() {
+  const ids = getSelected();
+  if (!ids.length) return msg('请先选择设备', false);
+  for (const id of ids) {
+    await api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: 'broadcast', params: { action: 'start' } }) });
+  }
+  msg(`已向 ${ids.length} 台设备开启语音广播`);
+}
+
+/* ---------- 设备控制 ---------- */
+function openCtrl(did) {
+  curDev = did;
+  $('dcT').textContent = '设备控制 - ' + did;
+  $('dcP').style.display = 'block';
+  $('dcP').scrollIntoView({ behavior: 'smooth' });
+}
+function getMonParams() {
+  const res = ($('monR')?.value || '0x0').split('x');
+  return { camera: parseInt($('monC')?.value || '0'), fps: parseInt($('monF')?.value || '25'),
+           width: parseInt(res[0]), height: parseInt(res[1]), quality: parseInt($('monQ')?.value || '95') };
+}
+/* ---------- 监控配置: 加载已保存配置 / 保存并推送 ---------- */
+const MON_PAIRS = { dcC:'monC', monC:'dcC', dcR:'monR', monR:'dcR', dcF:'monF', monF:'dcF', dcQ:'monQ', monQ:'dcQ' };
+function syncMonSel(id) {
+  // 设备控制面板 与 实时监控设置面板 双向同步, 监控中修改自动重启推流
+  const from = $(id), to = $(MON_PAIRS[id]);
+  if (from && to) to.value = from.value;
+  restartMon();
+}
+function setMonSel(pair, val) {
+  for (const id of pair) { const el = $(id); if (el) el.value = val; }
+}
+async function loadMonCfg() {
+  const d = await api('configs');
+  if (!d || d.code !== 200) return;
+  const c = (d.data.configs || []).find(x => x.config_key === 'monitor_config');
+  if (!c || !c.config_value) return;
+  try {
+    const v = JSON.parse(c.config_value);
+    if (v.camera != null) setMonSel(['dcC','monC'], String(v.camera));
+    if (v.width != null && v.height != null) setMonSel(['dcR','monR'], v.width + 'x' + v.height);
+    if (v.fps != null) setMonSel(['dcF','monF'], String(v.fps));
+    if (v.quality != null) setMonSel(['dcQ','monQ'], String(v.quality));
+  } catch (e) { /* 忽略非法配置 */ }
+}
+async function saveMonCfg() {
+  const v = getMonParams();
+  const r = await api('config_save', { method: 'POST', body: JSON.stringify({ config_key: 'monitor_config', config_value: JSON.stringify(v) }) });
+  msg(r && r.code === 200 ? (r.data && r.data.message ? r.data.message : '监控配置已保存并推送到设备') : (r ? r.error : '保存失败'), r && r.code === 200);
+}
+async function dcCmd(t, p = {}) {
+  if (!curDev) return msg('先选择设备', false);
+  const d = await api('command', { method: 'POST', body: JSON.stringify({ device_id: curDev, cmd_type: t, params: p }) });
+  msg(d && d.code === 200 ? '已下发: ' + t : '下发失败', d && d.code === 200);
+}
+function dcMsg() {
+  const t = $('dcM').value.trim();
+  if (!t) return;
+  dcCmd('notify', { title: '系统通知', message: t, timeout: 15 });
+  $('dcM').value = '';
+}
+
+/* ---------- 设备注册/修改/删除/Token ---------- */
+async function doRegDev() {
+  const did = $('rDid').value.trim(), grade = $('rGrade').value, room = $('rRoom').value.trim();
+  if (!did || !room) return msg('填写设备ID和教室', false);
+  const d = await api('device_register', { method: 'POST', body: JSON.stringify({ device_id: did, grade, classroom: room }) });
+  if (d && d.code === 200) {
+    $('rOk').style.display = 'block';
+    $('rScr').textContent = d.data.reg_script;
+    msg('注册成功');
+    loadDevs();
+  } else { msg(d ? d.error : '失败', false); }
+}
+function editDev(did, g, r) {
+  $('edD').value = did; $('edND').value = did; $('edG').value = g; $('edR').value = r;
+  showModal('edM');
+}
+async function doEditDev() {
+  const old = $('edD').value;
+  const d = { device_id: old, grade: $('edG').value, classroom: $('edR').value };
+  const nid = $('edND').value;
+  if (nid && nid !== old) d.new_device_id = nid;
+  const r = await api('device_update', { method: 'POST', body: JSON.stringify(d) });
+  hideModal('edM');
+  msg(r && r.code === 200 ? '已更新' : (r ? r.error : '失败'), r && r.code === 200);
+  loadDevs();
+}
+async function delDev(did) {
+  if (!confirm('确认删除设备 ' + did + '？此操作不可恢复')) return;
+  const r = await api('device_delete', { method: 'POST', body: JSON.stringify({ device_id: did }) });
+  msg(r && r.code === 200 ? '设备已删除' : (r ? r.error : '失败'), r && r.code === 200);
+  loadDevs();
+}
+async function viewToken(did) {
+  const d = await api('device_token&sn=' + encodeURIComponent(did));
+  if (d && d.code === 200) {
+    $('tkT').textContent = 'Token - ' + did;
+    $('tkV').textContent = d.data.token;
+    $('tkS').textContent = d.data.reg_script;
+    showModal('tokM');
+  } else { msg(d ? d.error : '查询失败', false); }
+}
+
+/* ---------- 实时监控 ---------- */
+async function loadMon() {
+  const d = await api('devices&status=online');
+  if (!d || d.code !== 200) return;
+  const list = d.data.devices || [];
+  $('ml').innerHTML = list.map(v =>
+    `<div class="panel" style="margin:0;cursor:pointer;width:170px" onclick="startMon('${esc(v.sn)}')">
+       <div class="body" style="padding:10px 14px">
+         <div style="font-weight:600;font-size:13px">${esc(v.sn)}</div>
+         <div style="font-size:11px;color:var(--dim)">${esc(v.grade)} ${esc(v.classroom)}</div>
+       </div></div>`).join('') || '<div style="color:var(--dim);padding:30px">无在线设备</div>';
+}
+/* ---------- 实时监控(H.264 WSS 软解 + JPEG 回退) ---------- */
+let monWs = null, monPlayer = null, spsCache = null, ppsCache = null;
+function setMonInfo(t) { $('monitorInfo').textContent = t; }
+function monFrameTick() {
+  frameCount++;
+  const now = Date.now();
+  if (now - lastInfoAt > 1000) { lastInfoAt = now; setMonInfo('已解码帧: ' + frameCount); }
+}
+function splitNals(u8) {
+  // 按 start code(00 00 01 / 00 00 00 01)切分 NAL, 返回 {type, buf}
+  const out = [];
+  let start = -1, nalType = -1;
+  for (let i = 0; i + 3 < u8.length; i++) {
+    if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 1) {
+      if (start >= 0 && i > start) out.push({ type: nalType, buf: u8.subarray(start, i) });
+      start = i; nalType = u8[i + 3] & 0x1F; i += 2;
+    } else if (u8[i] === 0 && u8[i + 1] === 0 && u8[i + 2] === 0 && u8[i + 3] === 1) {
+      if (start >= 0 && i > start) out.push({ type: nalType, buf: u8.subarray(start, i) });
+      start = i; nalType = u8[i + 4] & 0x1F; i += 3;
+    }
+  }
+  if (start >= 0 && start < u8.length) out.push({ type: nalType, buf: u8.subarray(start) });
+  return out;
+}
+function initPlayer() {
+  if (monPlayer) { try { monPlayer.canvas.remove(); } catch (e) {} monPlayer = null; }
+  if (!window.Player) { setMonInfo('Broadway 解码器未加载'); return; }
+  monPlayer = new Player({ useWorker: true, workerFile: 'js/Decoder.js', size: { width: 640, height: 360 } });
+  monPlayer.canvas.style.maxWidth = '100%';
+  monPlayer.canvas.style.display = 'block';
+  $('mi').appendChild(monPlayer.canvas);
+  monPlayer.onPictureDecoded = monFrameTick;
+}
+function showJpeg(u8) {
+  const img = $('monitorImg');
+  if (monPlayer && monPlayer.canvas) monPlayer.canvas.style.display = 'none';
+  img.style.display = 'block';
+  const b = new Blob([u8], { type: 'image/jpeg' });
+  if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+  img.src = URL.createObjectURL(b);
+  monFrameTick();
+}
+function feedH264(u8) {
+  // 缓存 SPS/PPS(7/8), 每帧前置后喂给 Broadway, 无关键帧时先等
+  for (const n of splitNals(u8)) {
+    if (n.type === 7) spsCache = n.buf;
+    else if (n.type === 8) ppsCache = n.buf;
+  }
+  if (!spsCache || !ppsCache) return;
+  if (!monPlayer) initPlayer();
+  if (monPlayer && !$('mi').contains(monPlayer.canvas)) $('mi').appendChild(monPlayer.canvas);
+  $('monitorImg').style.display = 'none';
+  const total = spsCache.length + ppsCache.length + u8.length;
+  const merged = new Uint8Array(total);
+  merged.set(spsCache, 0);
+  merged.set(ppsCache, spsCache.length);
+  merged.set(u8, spsCache.length + ppsCache.length);
+  try { monPlayer.decode(merged); } catch (e) { initPlayer(); }
+}
+function onMonFrame(buf) {
+  if (!monId) return;
+  // 帧体: [4B seq][4B ts][1B 格式][payload]; 格式 1=JPEG 2=H.264
+  if (buf.length < 9) return;
+  const kind = buf[8];
+  if (kind === 2) feedH264(buf.subarray(9));
+  else if (kind === 1) showJpeg(buf.subarray(9));
+}
+function openMonWs(id) {
+  const tk = wsToken || '';
+  if (!tk) { setMonInfo('缺少会话 Token, 回退截图轮询'); fallbackPoll(id); return; }
+  const url = WSS_BASE + '/video?sn=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(tk);
+  try { monWs = new WebSocket(url); } catch (e) { fallbackPoll(id); return; }
+  monWs.binaryType = 'arraybuffer';
+  monWs.onopen = () => setMonInfo('视频通道已连接, 等待画面');
+  monWs.onmessage = (e) => { if (typeof e.data === 'string') return; onMonFrame(new Uint8Array(e.data)); };
+  monWs.onclose = () => { if (monId !== id) return; setMonInfo('视频通道断开, 回退截图轮询'); fallbackPoll(id); };
+}
+function fallbackPoll(id) {
+  if (!monId || monId !== id) return;
+  if (monP) clearInterval(monP);
+  if (monPlayer && monPlayer.canvas) monPlayer.canvas.style.display = 'none';
+  $('monitorImg').style.display = 'block';
+  pollShot(id);
+  monP = setInterval(() => pollShot(id), 200);
+}
+function startMon(id) {
+  stopMon();
+  monId = id;
+  $('mph').style.display = 'none';
+  $('mi').style.display = 'flex';
+  api('command', { method: 'POST', body: JSON.stringify({ device_id: id, cmd_type: 'start_video', params: getMonParams() }) });
+  $('monitorTitle').textContent = '实时监控 - ' + id;
+  $('monitorInfo').textContent = '';
+  $('monitorWrap').classList.add('show');
+  frameCount = 0;
+  lastInfoAt = 0;
+  openMonWs(id);
+}
+function pollShot(id) {
+  // JPEG 轮询(回退): 客户端采集推帧 -> 媒体网关缓存 -> PHP 代理 /screenshot
+  if (!monId || monId !== id) return;
+  fetch(API + '?action=screenshot&sn=' + encodeURIComponent(id))
+    .then(r => (r.ok ? r.blob() : null))
+    .then(b => {
+      if (!b || !monId) return;
+      const img = $('monitorImg');
+      const u = URL.createObjectURL(b);
+      if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+      img.src = u;
+      monFrameTick();
+    })
+    .catch(() => {});
+}
+function stopMon() {
+  if (monP) { clearInterval(monP); monP = null; }
+  if (monWs) { try { monWs.close(); } catch (e) {} monWs = null; }
+  if (monPlayer) { try { monPlayer.canvas.remove(); } catch (e) {} monPlayer = null; }
+  spsCache = ppsCache = null;
+  if (monId) {
+    api('command', { method: 'POST', body: JSON.stringify({ device_id: monId, cmd_type: 'stop_video', params: {} }) });
+    monId = null;
+  }
+}
+function restartMon() {
+  // 监控中修改摄像头/分辨率/帧率/质量 -> 按新参数重启推流
+  if (!monId) return;
+  const id = monId;
+  stopMon();
+  setTimeout(() => startMon(id), 300);
+}
+function closeMonitor() {
+  stopMon();
+  $('monitorWrap').classList.remove('show');
+  $('mi').style.display = 'none';
+  $('mph').style.display = 'block';
+}
+
+/* ---------- 指令下发 ---------- */
+async function loadCmds() {
+  const d = await api('commands_log&limit=50');
+  if (d && d.code === 200) {
+    $('cTb').innerHTML = (d.data.logs || []).map(c => `
+      <tr>
+        <td style="font-size:11px">${esc(c.cmd_id)}</td>
+        <td>${esc(c.sn)}</td><td>${esc(c.cmd_type)}</td><td>${esc(c.issued_by)}</td>
+        <td><span class="badge ${c.status === 'completed' ? 'b-ok' : c.status === 'failed' ? 'b-er' : 'b-mon'}">${esc(c.status)}</span></td>
+        <td>${esc(c.issued_at) || '-'}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="color:var(--dim);text-align:center">暂无</td></tr>';
+  }
+  const dd = await api('devices&status=all');
+  if (dd && dd.code === 200) {
+    $('cd').innerHTML = (dd.data.devices || []).map(v => `<option value="${esc(v.sn)}">${esc(v.sn)}</option>`).join('');
+  }
+}
+async function doIssueCmd() {
+  const did = $('cd')?.value, ct = $('cc')?.value;
+  if (!did) return msg('选择设备', false);
+  let p = {};
+  try { if ($('cp2')?.value) p = JSON.parse($('cp2').value); }
+  catch (e) { return msg('JSON格式错误', false); }
+  const r = await api('command', { method: 'POST', body: JSON.stringify({ device_id: did, cmd_type: ct, params: p }) });
+  msg(r && r.code === 200 ? '已下发' : (r ? r.error : '失败'), r && r.code === 200);
+  loadCmds();
+}
+
+/* ---------- 用户管理 ---------- */
+async function loadUsers() {
+  const d = await api('users');
+  if (!d || d.code !== 200) return;
+  $('uTb').innerHTML = (d.data.users || []).map(u => `
+    <tr>
+      <td><b>${esc(u.username)}</b></td>
+      <td>${esc(u.full_name) || '-'}</td>
+      <td>${esc(u.level_name)}</td>
+      <td>${esc(u.grade) || '-'}</td>
+      <td>${u.device_count || 0}台 <span style="font-size:10px;color:var(--dim)">${esc(u.device_ids) || ''}</span></td>
+      <td><span class="badge ${u.is_active ? 'b-ok' : 'b-er'}">${u.is_active ? '启用' : '禁用'}</span></td>
+      <td style="white-space:nowrap">
+        <button class="btn ok sm" onclick="openAssign(${u.id},'${esc(u.username)}')">分配</button>
+        <button class="btn sm" onclick="editUser(${u.id},'${esc(u.username)}','${esc(u.full_name)||''}',${u.level},'${esc(u.grade)||''}',${u.is_active})">编辑</button>
+        <button class="btn sm" onclick="resetPwd(${u.id})">改密</button>
+        <button class="btn danger sm" onclick="deleteUser(${u.id},'${esc(u.username)}')">删除</button>
+      </td>
+    </tr>`).join('');
+}
+async function doCreateUser() {
+  const d = {
+    username: $('nU').value.trim(), password: $('nP').value,
+    full_name: $('nN').value.trim(), level: parseInt($('nL').value), grade: $('nG').value || ''
+  };
+  if (!d.username || !d.password || !d.full_name) return msg('填写完整', false);
+  const r = await api('user_create', { method: 'POST', body: JSON.stringify(d) });
+  hideModal('nuM');
+  msg(r && r.code === 200 ? '已创建' : (r ? r.error : '失败'), r && r.code === 200);
+  loadUsers();
+}
+function editUser(id, u, n, l, g, a) {
+  $('euId').value = id; $('euU').value = u; $('euN').value = n;
+  $('euL').value = l; $('euG').value = g || ''; $('euA').value = a;
+  showModal('euM');
+}
+async function doEditUser() {
+  const d = {
+    id: parseInt($('euId').value), full_name: $('euN').value.trim(),
+    level: parseInt($('euL').value), grade: $('euG').value || '', is_active: parseInt($('euA').value)
+  };
+  const r = await api('user_update', { method: 'POST', body: JSON.stringify(d) });
+  hideModal('euM');
+  msg(r && r.code === 200 ? '已更新' : (r ? r.error : '失败'), r && r.code === 200);
+  loadUsers();
+}
+async function deleteUser(uid, uname) {
+  if (!confirm(`确认删除用户 ${uname}？`)) return;
+  const r = await api('user_delete', { method: 'POST', body: JSON.stringify({ id: uid }) });
+  msg(r && r.code === 200 ? '用户已删除' : (r ? r.error : '失败'), r && r.code === 200);
+  loadUsers();
+}
+async function resetPwd(uid) {
+  const p = prompt('输入新密码（至少6位）：');
+  if (!p) return;
+  if (p.length < 6) return msg('至少6位', false);
+  const r = await api('user_reset_password', { method: 'POST', body: JSON.stringify({ user_id: uid, new_password: p }) });
+  msg(r && r.code === 200 ? '密码已重置' : (r ? r.error : '失败'), r && r.code === 200);
+}
+let asUid = null;
+function openAssign(uid, uname) {
+  asUid = uid;
+  $('asT').textContent = '给 ' + uname + ' 分配设备';
+  $('asP').style.display = 'block';
+  loadAsD();
+}
+async function loadAsD() {
+  const d = await api('devices&status=all');
+  if (d && d.code === 200) {
+    $('asD').innerHTML = (d.data.devices || []).map(v => `<option value="${esc(v.sn)}">${esc(v.sn)} - ${esc(v.grade)} ${esc(v.classroom)}</option>`).join('');
+  }
+}
+async function asGrade(g) {
+  if (!confirm('将 ' + g + ' 全部分配给该用户？')) return;
+  const r = await api('user_assign', { method: 'POST', body: JSON.stringify({ user_id: asUid, grade: g }) });
+  msg(r && r.code === 200 ? '已分配' : (r ? r.error : '失败'), r && r.code === 200);
+  loadUsers();
+}
+async function asSingle() {
+  const did = $('asD').value;
+  if (!did) return;
+  const r = await api('user_assign', { method: 'POST', body: JSON.stringify({ user_id: asUid, device_id: did }) });
+  msg(r && r.code === 200 ? '已分配' : (r ? r.error : '失败'), r && r.code === 200);
+  loadUsers(); loadAsD();
+}
+async function asUnbind() {
+  const did = $('asD').value;
+  if (!did) return;
+  const r = await api('device_bind', { method: 'POST', body: JSON.stringify({ device_id: did, teacher: '' }) });
+  msg(r && r.code === 200 ? '已取消分配' : (r ? r.error : '失败'), r && r.code === 200);
+  loadUsers(); loadAsD();
+}
+
+/* ---------- 系统日志 ---------- */
+async function loadLogs() {
+  const d = await api('login_logs&limit=100');
+  if (d && d.code === 200) {
+    $('lTb').innerHTML = (d.data.logs || []).map(r => `
+      <tr><td>${esc(r.username)}</td><td>${esc(r.login_time)}</td><td>${esc(r.client_ip)}</td>
+      <td><span class="badge ${r.success ? 'b-ok' : 'b-er'}">${r.success ? '成功' : '失败'}</span></td>
+      <td style="font-size:11px;color:var(--dim)">${esc(r.user_agent) || '-'}</td></tr>`).join('');
+  }
+}
+
+/* ---------- 系统配置 ---------- */
+async function loadCfg() {
+  const d = await api('configs');
+  if (d && d.code === 200) {
+    $('cfgT').innerHTML = (d.data.configs || []).map(c => `
+      <tr>
+        <td style="font-size:12px">${esc(c.config_key)}</td>
+        <td><input id="cfg_${esc(c.config_key)}" value="${esc(c.config_value)}" style="width:170px"></td>
+        <td style="font-size:12px;color:var(--dim)">${esc(c.description) || ''}</td>
+        <td><button class="btn sm" onclick="saveCfg('${esc(c.config_key)}')">保存</button></td>
+      </tr>`).join('');
+  }
+}
+async function saveCfg(k) {
+  const r = await api('config_save', { method: 'POST', body: JSON.stringify({ config_key: k, config_value: $('cfg_' + k).value }) });
+  msg(r && r.code === 200 ? '已保存' : (r ? r.error : '失败'), r && r.code === 200);
+}
+
+/* ---------- 修改密码 ---------- */
+async function doChgPwd() {
+  const o = $('pwO').value, n = $('pwN').value, n2 = $('pw2').value;
+  if (!o || !n) return msg('填写完整', false);
+  if (n !== n2) return msg('两次不一致', false);
+  if (n.length < 6) return msg('至少6位', false);
+  const r = await api('change_password', { method: 'POST', body: JSON.stringify({ old_password: o, new_password: n }) });
+  hideModal('pwdM');
+  msg(r && r.code === 200 ? '密码已修改' : (r ? r.error : '失败'), r && r.code === 200);
+}
+
+/* ---------- 启动 ---------- */
+(function() {
+  const tk = localStorage.getItem('sa_wstoken');
+  if (tk) {
+    api('me').then(d => {
+      if (d && d.code === 200) {
+        if (d.data.level > 1) { logout(); return; }
+        wsToken = tk;
+        $('who').textContent = '当前用户: ' + d.data.username + ' (' + d.data.level_name + ')';
+        $('uName').textContent = d.data.full_name || d.data.username;
+        $('uRole').textContent = d.data.level_name;
+        level = d.data.level;
+        $('loginWrap').style.display = 'none';
+        $('app').classList.remove('hidden');
+        loadMonCfg();
+        loadDash();
+      } else { logout(); }
+    }).catch(() => logout());
+  }
+})();
+</script>
+</body>
+</html>
