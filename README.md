@@ -1,5 +1,9 @@
 # ZC-School-Ops · 校园多媒体设备运维监控系统
 
+![Version](https://img.shields.io/badge/version-v0.0.1-blue)
+![License](https://img.shields.io/badge/license-MIT%20%7C%20Apache%202.0-green)
+![Platform](https://img.shields.io/badge/platform-Windows-lightgrey)
+
 面向学校多媒体设备（希沃一体机等）的集中运维与监控平台：设备自动注册、远程控制、桌面监控、摄像头音视频监控、语音广播、定时任务、用户分级权限与自动更新。
 
 > 本系统仅用于合法的教育信息化运维场景。监控涉及隐私，请遵守当地法律法规，并在醒目位置告知被监控对象。
@@ -16,6 +20,14 @@
 - **权限分级**：超管 / 年级主任 / 教师 / 家长，设备按年级或逐个分配
 - **用户管理**：创建/编辑/改密/重置密码/审计日志
 - **自动更新**：客户端版本检查 + 安装包下载
+
+## 开发手记
+
+做**摄像头监控**这一块，我前前后后折腾了快一个星期。一开始从 Python 入手，OpenCV 采集倒是顺，可一到硬件解码/编码就各种翻车；转头换 Rust（nokhwa 那套绑定），不行；换 C++ 直接怼 DirectShow + Media Foundation，还跟 `strmiids` 库干了一架，还是不行；连 Go 的绑定库都试了一轮——**硬件解码愣是没整明白**。
+
+最后想通了：别硬造轮子。设备端直接交给 ffmpeg，`h264_nvenc` 硬编、不行自动回退 `libx264`；浏览器端用 Broadway.js 的 WASM 软解，再不行还有 JPEG 轮询兜底。技术栈绕了一大圈，落回最朴素的方案，反倒最稳。
+
+> 血泪教训：能用现成编码器就别自己写解码器，你的头发经不起这么折腾。
 
 ## 架构
 

@@ -29,6 +29,9 @@ import time
 import base64
 import secrets
 
+# 客户端版本(注册时上报给服务端, 用于在线升级判定)
+AGENT_VERSION = "0.0.1"
+
 # --noconsole 打包时 stdout/stderr 为 None: 重定向到日志文件(便于诊断)
 def _agent_log_path():
     base = os.environ.get("LOCALAPPDATA") or os.path.expanduser("~")
@@ -1268,7 +1271,7 @@ class Agent(object):
         # RSA 握手: 生成随机会话密钥, 用服务器公钥加密注册包
         self.aes_key = get_random_bytes(32)
         reg = {"type": "register", "sn": self.cfg["sn"], "reg_token": self.cfg["reg_token"],
-               "os_ver": platform.system(),
+               "os_ver": platform.system(), "client_ver": AGENT_VERSION,
                "aes_key": base64.b64encode(self.aes_key).decode("utf-8")}
         sock.sendall(encode_packet(reg, None))
         sock.settimeout(5.0)  # 注册响应放宽(首次 DB 初始化可能较慢)
